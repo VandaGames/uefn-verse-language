@@ -11,7 +11,6 @@
 
 - Groups two or more values of mixed types, `(1, 2.0, "three")`, typed `tuple(int, float, string)`; tuples nest. The element access `T(0)` on a tuple `T` is compile-time checked, so it cannot fail. The empty tuple `()` is the unit value (types.md).
 - Flattening: passing one tuple to a function with matching parameters flattens it, so `F(MyTuple)` calls `F(1, "two")` (functions.md).
-- `sync` yields a tuple of its arms' results.
 - Elements cannot be mutated in place; replace the whole tuple (mutability.md). Outside a parameter list, elements come out by index only: `(A, B) := T` is an error (functions.md).
 
 ## Array `[]t` and its methods
@@ -26,9 +25,8 @@
 Tuple to array, one way only:
 - A tuple whose elements fit the element type assigns to an array: `Y:[]int = (1, 2)`.
 - A function whose single parameter is an array accepts multiple arguments or one tuple: `Sum(1, 2, 3)`, `Sum((5, 6))`, and `Sum(Values)` for a tuple variable `Values`. Each argument or tuple element may be of a subtype of the parameter's element type, and a `[]any` parameter takes any tuple. The conversion applies inside nested types: `((1, 2), (3, 4))` becomes `[][]int`, `option{(1, 2)}` becomes `?[]int`, and `((1, 2), 3)` becomes `tuple([]int, int)`.
-- Arrays never convert to tuples.
 
-Slicing and methods: all the calls in the table below are extension methods on `[]t` except `Concatenate`. Each returns a new array, except `Find`, which returns an index, and `Last`, which returns an element. All are `<computes>` except `ReplaceAll`, which is `<transacts>`. The calls that match elements need `t:subtype(comparable)`: `Find`, `RemoveFirstElement`, `RemoveAllElements`, `ReplaceFirstElement`, `ReplaceAllElements`, and `ReplaceAll`. Sorting is `SortBy`, from `/UnrealEngine.com/Temporary`, and shuffling is `Shuffle`, from `/Verse.org/Random`.
+Slicing and methods: all the calls in the table below are extension methods on `[]t` except `Concatenate`. Sorting is `SortBy`, from `/UnrealEngine.com/Temporary`, and shuffling is `Shuffle`, from `/Verse.org/Random`.
 
 | Call | Operation | Fails when |
 |---|---|---|
@@ -44,7 +42,7 @@ Slicing and methods: all the calls in the table below are extension methods on `
 | `A.ReplaceFirstElement[Old, New]` | Replace the first `Old` | Not found |
 | `A.ReplaceAllElements(Old, New)` | Replace every `Old` | Never |
 | `A.ReplaceElement[Index, New]` | Replace at `Index` | Negative index or out of range |
-| `A.ReplaceAll(Pattern, Replacement)` | Replace every contiguous `Pattern`. The replacement may be any length, including empty. Case sensitive. | Never |
+| `A.ReplaceAll(Pattern, Replacement)` | Replace every contiguous `Pattern`. The replacement may be any length, including empty. | Never |
 | `A.Insert[Index, Elements]` | Insert an array at `Index`; `Index = A.Length` appends | Negative index or beyond `Length` |
 | `Concatenate(Arrays:[][]t)` | Flatten. Takes any number of arrays via the tuple-to-array conversion. `Concatenate()` yields `array{}`. | Never |
 
@@ -55,7 +53,7 @@ Slicing and methods: all the calls in the table below are extension methods on `
 - `map{"ant" => 0.0001, ...}`; `map{}` needs a type from context. `Empty := map{}` compiles without an annotation, although the Book says that an empty map takes its key and value types from context, as an empty array does. Lookup `M[K]` is failable, amortized O(1), and never inserts. `M.Length` is the entry count.
 - `set M[K] = V` inserts or updates and is failable; `set M[K] += 1` fails if `K` is absent.
 - Idiom for a set: a map to `logic` that stores only `true`, `var Seen:[string]logic = map{}`. Insert with `set Seen[Name] = true` and test membership with `Seen[Name]`.
-- No delete operation: to remove the key `Gone` from a map `M`, build a new map in a `var New` with `for (K -> V : M, K <> Gone) { if (set New[K] = V) {} }`. The `for` body is not a failure context, so the entry write needs the `if`.
+- No delete operation: to remove the key `Gone` from a map `M`, build a new map in a `var New` with `for (K -> V : M, K <> Gone) { if (set New[K] = V) {} }`.
 - Insertion order is preserved: `for (K -> V : M)` iterates in it. Equality requires the same entry order, so `map{"a" => 1, "b" => 2} <> map{"b" => 2, "a" => 1}`. New keys append, and updates do not re-order. Duplicate keys in a literal take the position and the value of their last occurrence.
 - Keys must be `comparable` (expressions.md). `float` keys include `Inf` and `NaN`, and `rational` keys reduce (`1/2` and `2/4` are one key). As keys, maps and arrays other than `string` are not yet implemented and are errors; tuple, option, struct, enum, and `logic` keys work. An option or a tuple that holds such an array is rejected as a key too: `?[]int` and `tuple(int, []int)` are errors.
 - A key in a map literal cannot be a failable expression, since failure in map literal keys is not implemented: `map{1/2 => "half"}` is rejected. Bind the key in a failure context first, as `Half := 1/2`, and write `map{Half => "half"}`.
@@ -64,12 +62,12 @@ Slicing and methods: all the calls in the table below are extension methods on `
 - Write keys: `set M[K] = V` needs a `K` of the declared key type. `set AnimalMap[DogKey] = 1` therefore compiles, and `set DogMap[AnimalKey] = 1` is an error.
 - Assignability between map types is covariance in key and value (types.md).
 - Nested: `[string][int]string`; lookups chain in one failure context, `if (V := M["numbers"][1])`, and writes chain the same way (mutability.md).
-- `ConcatenateMaps(M1, M2)` merges exactly two maps. For a key that both maps hold, the value from `M2` wins. For more maps, chain calls of `ConcatenateMaps`.
+- `ConcatenateMaps(M1, M2)` merges exactly two maps. For a key that both maps hold, the value from `M2` wins.
 
 ## Weak map `weak_map(k, v)`
 
 - Supertype of `map`, built for persistence: a `[dog]v` map assigns to a `weak_map(animal, v)` (variance in types.md). Declare `var W:weak_map(int, int) = map{}`; entry reads and writes work like a map.
-- Not available: `.Length`, iteration, `ConcatenateMaps`, and being `comparable`. Since a weak map is not `comparable`, it has no `=`. Keep the keys in a separate array when iteration is needed.
+- Not available: `.Length`, iteration, `ConcatenateMaps`, and being `comparable`. Keep the keys in a separate array when iteration is needed.
 - Module-scoped `var` weak maps have further restrictions. The whole map cannot be read or replaced, but an entry can. The key type must carry `<module_scoped_var_weak_map_key>`, which `player` and `session` carry. The value type of a `player`-keyed map must be persistable (persistable.md). Partial updates through an entry (`set Data[K].Level = 5`) follow the ordinary mutation rules (mutability.md), and every update rolls back with a failed transaction like any other `set` (failure.md).
 
 ## Gotchas

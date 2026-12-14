@@ -9,7 +9,7 @@
 | `<protected>` | The defining class and its subclasses. |
 | `<private>` | The immediately enclosing scope (the class). Not allowed on struct fields. |
 | `<scoped{ModA, ModB}>` | Code inside the listed modules and inside the defining module. |
-| `<epic_internal>` | On a definition's name: Epic-authored code only. On `class`, as in `class<epic_internal>`: creators cannot construct or subclass the class, and the specifier on the class's name decides who sees the class. |
+| `<epic_internal>` | On a definition's name: Epic-authored code only. On `class`, as in `class<epic_internal>`: creators cannot construct or subclass the class. |
 
 - Access specifiers apply to modules, classes, interfaces, structs, enums, type aliases, functions, methods, fields, and module-scope constants.
 - A definition's name takes at most one access specifier (`<scoped{A}><scoped{B}>` is an error). An override takes no access specifier of its own and inherits the access specifier of the member that it overrides.
@@ -27,7 +27,7 @@
 ## Annotations `@name`
 
 - `@ignore_unreachable` on a `case` arm suppresses the error for a duplicate pattern and the warning for an unreachable `_` arm (control-flow.md).
-- UEFN adds its own annotations, like `@editable`, which exposes a field to the editor.
+- UEFN adds its own annotations, like `@editable`.
 
 ## Localization `<localizes>`
 

@@ -25,7 +25,7 @@
 
 ## `for` and ranges
 
-- `for (X : Xs) { Body }` iterates arrays, maps, strings, and ranges. Iterating a map gives its values or its `K -> V` pairs, and iterating a string gives its chars. `I -> X` also binds the array index.
+- `for (X : Xs) { Body }` iterates arrays, maps, and strings. Iterating a map gives its values or its `K -> V` pairs, and iterating a string gives its chars. `I -> X` also binds the array index.
 - Ranges `A..B` are int-only, inclusive at both ends, and bound to the iteration variable with `:=` (`for (I := 0..Count)`). They ascend by one and never descend or stride: `5..1` is empty, not a countdown, though both bounds are still evaluated, left first. Derive a countdown from an ascending range, `for (I := 0..N) { Use(N - I) }`.
 - Clauses after the source are filters and bindings: `for (X := 1..5, X <> 2, Y := X * 2, Y < 10) { Y }`. Every filter must be failable; a failing clause skips that iteration. `;` and `,` both separate clauses. Bindings may use earlier ones, and `var` is not allowed in a clause. No clause can rebind the iteration variable (mutability.md).
 - Two sources nest into a cartesian product: `for (X := 1..3, Y := 1..3)`. A failable filter or a failable binding may come before the first source, and a binding there is visible to the source: `for (N := GetCount[], I := 1..N) { I }`. When such a clause fails, the source is never evaluated and the `for` yields an empty array.
@@ -42,11 +42,11 @@
 ## `first`
 
 - `first (X : Xs; Pred[X]) { Body }` takes the same clause syntax as `for` but stops at the first iteration that reaches the body. It yields that body's value, which need not be the iteration variable: `IndexOf(A:[]int, T:int)<decides><transacts>:int = first (I -> V : A, V = T). I`.
-- `first` fails when no iteration succeeds, so it needs a failure context: `if (Idx := first (...). I)`, or `option{first (...)}`. The forms of `first` are the `first:` form with `do:`, the braced form, and the dotted form.
+- `first` fails when no iteration succeeds. The forms of `first` are the `first:` form with `do:`, the braced form, and the dotted form. A `first` can also be written with braces alone and no body: `first{X : Xs}` yields the first element of `Xs`.
 
 ## `return`
 
-- `return Value` exits early; in a `void` function a bare `return` does the same. The last expression is the implicit result when no `return` runs.
+- `return Value` exits early; in a `void` function a bare `return` does the same.
 - Inside a failure context `return` is an error, except in a `<decides>` body, where `return` may only be the final expression. In a non-failable function, `return` inside `if` or `for` bodies gives an early exit while the fall-through supplies a default: `for (Retry := 1..Max) { if (R := Attempt[Retry]) { return R } }` followed by `"Failed"`. Inside `race`, `sync`, or `rush` arms it returns from the enclosing function (concurrency.md). It is rejected inside a `spawn` or `branch` body, a class `block:` clause, and a `block:` clause of an archetype.
 
 ## `defer`
@@ -61,5 +61,3 @@
 `profile("Tag"):` over an indented body logs the body's execution time and yields its value unchanged.
 
 ## Gotchas
-
-- An `if` condition and the left operand of `or` reject a `first` with no failable clause as an expression that cannot fail, while a body that is not a failure context rejects the same `first` as failable. Put it in `option{}` or in a `<decides>` function, or give it a failable clause.

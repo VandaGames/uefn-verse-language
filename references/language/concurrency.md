@@ -20,14 +20,14 @@
 - `race` starts its arms in source order and completes as soon as one arm finishes: when an arm finishes without suspending, the arms after it never start.
 - `rush` and `branch` may not appear directly in a `loop` or `for` body (unbounded task growth); wrap the expression in a `<suspends>` function and call that from the loop.
 - `return` inside a `sync`, `race`, or `rush` arm returns from the enclosing function: the expression is abandoned, started arms run their `defer`s, unstarted arms never run.
-- Timeout idiom for a `<suspends>` call `Work()`: use a `race:` whose arms are `block { Work(); true }` and `block { Sleep(5.0); false }`. The race yields the `logic` value `true` when the `Work()` arm finishes first, and the value `false` when the `Sleep(5.0)` arm finishes first.
+- Timeout idiom for a `<suspends>` call `Work()`: use a `race:` whose arms are `block { Work(); true }` and `block { Sleep(5.0); false }`.
 
 ## `spawn` and `task(t)`
 
 - `spawn{F()}` starts an unstructured task that outlives its creating scope. `spawn` carries `no_rollback`, so it cannot sit in a `<transacts>` body or any failure context (effects.md). The callee must be `<suspends>`. A `<decides>` function cannot be spawned: wrap it in a `<suspends>` function that handles the failure.
 - A spawned body runs at once until its first suspension point, and only then does the code after the `spawn` continue. A spawned task can therefore already be awaiting an event when the code after the `spawn` signals it.
 - Choose `branch` when losing the work on scope exit is acceptable; choose `spawn` when the work must finish (saving, analytics).
-- `spawn{...}` yields `task(t)` where `t` is the callee's return type; `task` lives in `/Verse.org/Concurrency` (modules.md). `task(t)` is `class<abstract><final>(awaitable(t))`. For a task `T`, `T.Await()` suspends until the task completes and returns the task's result; a later call returns the same result at once. A spawned task has no cancel operation yet; when work must be cancellable, run it as a `race` arm or a `branch` instead.
+- `spawn{...}` yields `task(t)` where `t` is the callee's return type; `task` lives in `/Verse.org/Concurrency` (modules.md). For a task `T`, `T.Await()` suspends until the task completes, then returns the task's result; a later call returns the same result at once. A spawned task has no cancel operation yet; when work must be cancellable, run it as a `race` arm or a `branch` instead.
 - Task states: active, completed, cancelled. Completed and cancelled are the terminal states, and settled means either of them.
 - To wait on several spawned tasks, use a `sync:` with one `Await()` arm per task: `T1.Await()`, `T2.Await()`, and `T3.Await()`. To wait on a spawned task `DataTask` with a timeout, use a `race:` whose arms are `DataTask.Await()` and `Sleep(5.0)`. `DataTask` keeps running when the `Sleep(5.0)` arm wins.
 
@@ -38,15 +38,15 @@
 
 ## Timing with `Sleep` and `GetSecondsSinceEpoch`
 
-- `Sleep(Seconds:float)`, from `/Verse.org/Simulation`, suspends for the given duration. `Sleep(0.0)` yields to other tasks and resumes on the next tick, about 33 ms later on the server. `Sleep(Inf)` never completes and ends only through cancellation. End a `race` arm with `Sleep(Inf)` when that arm must never win. `Sleep` with a negative duration completes immediately and does not yield to other tasks. `Sleep` with a positive duration resumes on the first tick at or after the end of that duration, so a sleep shorter than a tick lasts a whole tick. A loop of `Sleep` calls can therefore take longer than the sum of their durations: measure elapsed time with `GetSimulationElapsedTime()`, also from `/Verse.org/Simulation`.
-- `GetSecondsSinceEpoch():float` returns Unix time. Every call inside one transaction returns the same value, so the function cannot measure elapsed time within a transaction. A suspension point alone does not change the value: two calls on either side of an `Await()` return the same value when the awaited event is signaled in the same tick. A retried transaction gets a new value.
+- `Sleep(Seconds:float)`, from `/Verse.org/Simulation`, suspends for the given duration. `Sleep(0.0)` yields to other tasks and resumes on the next tick, about 33 ms later on the server. The doc comment on `Sleep` says what a duration of `Inf` does. End a `race` arm with `Sleep(Inf)` when that arm must never win. `Sleep` with a negative duration completes immediately and does not yield to other tasks. `Sleep` with a positive duration resumes on the first tick at or after the end of that duration, so a sleep shorter than a tick lasts a whole tick. A loop of `Sleep` calls can therefore take longer than the sum of their durations: measure elapsed time with `GetSimulationElapsedTime()`, also from `/Verse.org/Simulation`.
+- `GetSecondsSinceEpoch():float` returns Unix time. Every call inside one transaction returns the same value. A suspension point alone does not change the value: two calls on either side of an `Await()` return the same value when the awaited event is signaled in the same tick. A retried transaction gets a new value.
 
 ## The `event` class and the event interfaces
 
 - An `event(t)` is a channel, constructed as `E := event(int){}`. A producer calls `E.Signal(Value)`, and a consumer in a `<suspends>` function receives the value with `Value := E.Await()`. `Signal` resumes every task that was awaiting before the call, in the order they suspended; a task that awaits after the signal waits for the next one. `event()` is the payload-free form: `E.Signal()` takes no argument and `E.Await()` returns the unit value `()` (types.md).
-- To await an `event(t)` named `E` with a timeout, use a `race:` whose arms are `block { V := E.Await(); option{V} }` and `block { Sleep(5.0); false }`. Bind the awaited value to `V` before wrapping it in `option{}`: `option{}` is a failure context, so `option{E.Await()}` does not compile. Declare the race's result type as `?t`, as in `Result:?int = race:`. Without the declaration the arms' common supertype is `comparable`, and `?` on the result is rejected.
-- `event(t)` implements `signalable(t)` and `listenable(t)`, so `event(t)` has `Signal`, `Await`, and `Subscribe`. `awaitable(t)` has `Await()<suspends>:t`, and `signalable(t)` has `Signal(Val:t):void`.
-- `subscribable(t)` has `Subscribe(Callback:type{_(:t):void})<transacts>:cancelable`, and `cancelable.Cancel()<transacts>:void` unsubscribes the callback. `listenable(t)` combines `awaitable(t)` and `subscribable(t)`; device events are `listenable`.
-- `MakeProxyListenable(L)` wraps the `listenable(t)` value `L` in a proxy whose `Await()` and `Subscribe()` behave as those of `L` do. A cast cannot turn the proxy back into the class of `L`, so code that holds only the proxy cannot call `Signal`.
+- To await an `event(t)` named `E` with a timeout, use a `race:` whose arms are `block { V := E.Await(); option{V} }` and `block { Sleep(5.0); false }`. Declare the race's result type as `?t`, as in `Result:?int = race:`. Without the declaration the arms' common supertype is `comparable`, and `?` on the result is rejected.
+- `event(t)` implements `signalable(t)` and `listenable(t)`, so `event(t)` has `Signal`, `Await`, and `Subscribe`.
+- `subscribable(t)` has `Subscribe(Callback)`, which returns a `cancelable` whose `Cancel()` unsubscribes the callback. `listenable(t)` combines `awaitable(t)` and `subscribable(t)`; device events are `listenable`.
+- `MakeProxyListenable(L)` wraps the `listenable(t)` value `L` in a proxy. A cast cannot turn the proxy back into the class of `L`, so code that holds only the proxy cannot call `Signal`.
 
 ## Gotchas

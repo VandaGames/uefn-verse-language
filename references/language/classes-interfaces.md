@@ -5,8 +5,8 @@
 - Classes are defined at module scope only.
 - Fields: `Name:string` is immutable after construction; `var Health:int = 100` is mutable. Every field declares its type: `A := 5` and `var C := 5` at class scope are errors; struct and interface fields need types as well. A field without a default must be supplied at construction.
 - Every method in a non-`<abstract>` class needs a body.
-- Construction uses an archetype: `character{Name := "Aldric", Level := 5}`. Fields may be listed in any order, and fields with defaults may be omitted.
-- `Self` is the current instance: pass it to helpers, return it for chaining, capture it in child objects (`child{Parent := Self}`).
+- Construction uses an archetype: `character{Name := "Aldric", Level := 5}`. Fields may be listed in any order.
+- `Self` is the current instance.
 
 ## Initialization and `block:` clauses
 
@@ -17,7 +17,7 @@
 
 ## Inheritance and `super`
 
-- A subclass is declared as `child := class(parent):`. A class can inherit from at most one class and from any number of interfaces: `class<abstract>(base1, iface1, iface2)`. Inheriting from two classes is an error.
+- A subclass is declared as `child := class(parent):`. A class can inherit from at most one class and from any number of interfaces: `class<abstract>(base1, iface1, iface2)`.
 - Subclasses cannot redeclare a parent field as a new field. With `<override>` they can replace its default and, for an immutable field, narrow its type: `Item<override>:derived = derived{}` over `Item:base`. A `var` field keeps its exact type; narrowing it is an error.
 - Method overrides need `<override>` and a signature that is a subtype of the overridden method's signature: parameter types may widen, the return type may narrow, and effects may be dropped but never added.
 - `(super:)Method(Args)` calls the parent implementation of the current method (works with any effects, with overloads, and with qualified names). `super{Field := ...}` builds a parent-class instance. Virtual dispatch still applies inside the parent's code: `Self` stays the derived instance.
@@ -31,7 +31,7 @@
 - A constructor function cannot carry `<suspends>` but may carry effects such as `<computes>`, `<allocates>`, `<transacts>`, and `<decides>`. With `<decides>`, a constructor function can validate its arguments: `Level := block { InLevel > 0; InLevel <= MaxLevel; InLevel }`.
 - A constructor body has no `Self`; initialization that needs the instance goes in a class `block:` clause.
 - Delegation: initialize the subclass fields first, then call the parent constructor inside the archetype as `MakeEntity<constructor>(Name, Level * 100)`. A field initializer written after a constructor call is an error. Another constructor of the same class is called the same way. A field written before either kind of call keeps its value, and the called constructor initializes only the fields not yet written, although the Book says that a call of a same-class constructor replaces the fields written before it.
-- Order: every field initializes before any class body `block:` runs. Defaults evaluate in declaration order. Archetype and constructor values are applied in place of the defaults, and a default replaced that way is never evaluated. The `block:` clauses then run in declaration order. With delegation the subclass fields are initialized first, then the parent constructor runs.
+- Order: every field initializes before any class `block:` clause runs. Defaults evaluate in declaration order. Archetype and constructor values are applied in place of the defaults, and a default replaced that way is never evaluated. The `block:` clauses then run in declaration order.
 
 ## Member shadowing and qualified member names
 
@@ -42,7 +42,7 @@
 
 ## Parametric classes and interfaces
 
-- A parametric class is declared as `container(t:type) := class:` with a field `Value:t`. Two type parameters are written `pair(t:type, u:type)`. An instance of a parametric class is constructed as `container(int){Value := 1}`. A type parameter can appear in method signatures and in field types, also nested inside another type such as `?t`.
+- A parametric class is declared as `container(t:type) := class:` with a field `Value:t`. Two type parameters are written `pair(t:type, u:type)`. An instance of a parametric class is constructed as `container(int){Value := 1}`.
 - The variance of a parametric class in a type parameter `t` follows how the class uses `t`. A class that uses `t` only in return positions is covariant: `producer(player)` assigns to `producer(entity)`. A class that uses `t` only in parameter positions is contravariant: `consumer(entity)` assigns to `consumer(player)`. A class that uses `t` in both return and parameter positions is invariant, and assignment either way is an error. A class that does not use `t` is bivariant.
 - A parametric class may refer to itself only through a field, and only with its own type parameters passed through unchanged and in order: `Next:?list_node(t)`, `Items:[]nested_list(t)`. Two parametric classes cannot refer to each other; fold them into one class with an enum tag. Inheriting from a type parameter, `class(t)`, is an error.
 - Parametric interfaces `equivalence(t:type, u:type) := interface:` are implemented with specific types as arguments (`class(equivalence(int, comparable))`) or with the class's own type parameters (`comparable_equivalence(t:subtype(comparable)) := class(equivalence(t, comparable))`). A non-parametric interface can specialize a parametric interface and can then be a cast target: `int_handler := interface(generic_handler(int))`.
@@ -63,7 +63,7 @@
 | `<computes>`, `<transacts>`, `<reads>`, `<writes>`, `<allocates>` | Effects of construction, which field defaults and `block:` clauses may not exceed (effects.md). |
 
 `<unique>` details:
-- On an interface, every implementing class and every child interface becomes comparable; one unique interface among several makes the class comparable.
+- On an interface, every implementing class and every child interface becomes comparable.
 - A `<unique>` object in a field default is created fresh per containing instance, also inside `array{}`, `option{}`, and `map{}` defaults (`C1.MyToken <> C2.MyToken`).
 - Unique types are subtypes of `comparable`, so defining both `F(A:comparable)` and `F(A:unique_iface)` is an error (types.md).
 
@@ -75,3 +75,5 @@
 - Two interfaces with same-named fields each keep their own storage in the implementing class, read as `(magical:)Power` and `(physical:)Power`.
 
 ## Gotchas
+
+- An override does not inherit the effect specifiers of the method that it overrides. Written without them, the override has the default effects, and where those are wider than the method's, the compiler reports no effect error: it says that the override "could not find a parent function to override" and that it "must have a distinct domain".

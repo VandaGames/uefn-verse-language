@@ -21,12 +21,12 @@ Char and string literals accept these escapes: `\t \n \r \" \' \\ \{ \} \< \> \&
 Strings:
 - Interpolation `"{Expr}"` takes any expression, including calls with named arguments: `"{Format(D, ?Decimals := 2)}"`. It calls the `ToString` in scope (primitives.md).
 - Multi-line continuation: end a line with `{` and start the next with `}`. The compiler ignores an interpolant that is empty or holds only a comment, while text before the `{` and after the `}` is kept verbatim, spaces included.
-- Block comments inside strings are stripped: `"abc<#x#>def"` is `"abcdef"`. Literal braces need `\{ \}`.
+- Block comments inside strings are stripped: `"abc<#x#>def"` is `"abcdef"`. The unstable Version 2 of the Verse language keeps the comment in the string, according to Epic's compiler tests. Literal braces need `\{ \}`.
 - `"abc" = array{'a', 'b', 'c'}` and `"" = array{}` succeed.
 
 ## Identifiers
 
-Identifiers use ASCII letters, digits, and `_`. They start with a letter or `_` and are case-sensitive. Unicode is not allowed, and a lone `_` is reserved. Context decides whether an identifier names a type, a function, or a value. An identifier may end in a quoted part, which is written in single quotes and may hold punctuation: the function behind the `+` operator is named `operator'+'` (functions.md).
+Identifiers use ASCII letters, digits, and `_`. They start with a letter or `_` and are case-sensitive. A lone `_` is reserved. Context decides whether an identifier names a type, a function, or a value. An identifier may end in a quoted part, which is written in single quotes and may hold punctuation: the function behind the `+` operator is named `operator'+'` (functions.md).
 
 ## Grouping and tuples
 
@@ -35,7 +35,7 @@ Identifiers use ASCII letters, digits, and `_`. They start with a letter or `_` 
 ## Calls and construction
 
 - Call syntax encodes failability (failure contexts in failure.md): `F[]` for a `<decides>` function and `F()` for one that cannot fail, so `F()` on a `<decides>` function is an error. Indexing uses `[]` because it can fail.
-- Construction binds fields with `:=`: `point{X := 10, Y := 20}`. Construction has these equivalent forms: braces with commas, braces with semicolons, newline-separated fields inside braces, `point:` followed by one field per line, and a single-field dot form `point . X := 10` (every other field needs a default). Trailing commas are errors. Archetypes nest.
+- Construction binds fields with `:=`: `point{X := 10, Y := 20}`. Construction has these equivalent forms: braces with commas, braces with semicolons, newline-separated fields inside braces, `point:` followed by one field per line, and a single-field dot form `point . X := 10`. Trailing commas are errors. Archetypes nest.
 
 ## Binding and `set`
 
@@ -51,7 +51,7 @@ Tightest binding first:
 | Operators | Notes |
 |---|---|
 | `.` `[]` `()` `{}` `?` | Postfix, left-assoc. |
-| unary `+` `-` | Right-assoc. `-X * Y` is `(-X) * Y`. |
+| unary `+` `-` | Right-assoc. |
 | `*` `/` | Left-assoc. |
 | binary `+` `-` | Left-assoc. `+` also concatenates strings and arrays. |
 | `=` `<>` `<` `<=` `>` `>=` | Failable. A chain checks every adjacent pair. |
@@ -67,17 +67,17 @@ Comparison:
 - Comparing values of different types with `=` compiles when both are `comparable` and generally fails at runtime rather than converting: `0 = 0.0` and `"5" = 5` fail. Two exceptions compare by value across types: `int` against `rational` (`(4 / 2) = 2`, primitives.md) and an array against a tuple (`array{1, 2, 3} = (1, 2, 3)`, types.md).
 
 Logical:
-- `not`, `and`, `or` operate on success and failure, not on `logic` values; query a `logic` with `Flag?`. `P and Q` yields `Q`'s value, and `P or Q` yields the first succeeding operand's value. `not P` succeeds when `P` fails and always discards `P`'s effects (`not (set X = 5, false?)` leaves `X` unchanged).
+- `not`, `and`, `or` operate on success and failure rather than on `logic` values. `P and Q` yields `Q`'s value, and `P or Q` yields the first succeeding operand's value. `not P` succeeds when `P` fails and always discards `P`'s effects (`not (set X = 5, false?)` leaves `X` unchanged).
 - Bindings made inside `and`, `or`, or `not` are not visible afterwards. `if ((X := A[0]) and (Y := A[1]))` cannot use `X` or `Y` in its body. Use comma-separated conditions `if (X := A[0], Y := A[1])` or a multi-line `if:` with one condition per line.
 
 Arithmetic:
 - `int / int` is failable and yields `rational`; float division never fails and follows the `Inf` and `NaN` rules in primitives.md. Only `*` mixes `int` and `float` (`2 * 1.5` is `3.0`). `1 + 2.0`, `3.0 - 1`, and `3 / 2.0` are errors (no matching operator overload); convert the `int` operand first with `N * 1.0` (conversions in types.md).
-- There is no `%` and there are no bitwise operators: `Mod`, `BitAnd`, `BitOr`, `BitXor`, and `BitNot` are functions (primitives.md).
+- There is no `%` and there are no bitwise operators: `Mod`, `BitAnd`, `BitOr`, `BitXor`, `BitNot`, `BitShiftLeft`, and `BitShiftRight` are functions (primitives.md).
 - `+`, `-`, `*`, `/`, and unary `-` can be defined for a type of your own (functions.md).
 
 ## Separators: `;` `,` newline
 
-- Inside parentheses `;` sequences expressions (yielding the value of the last) and `,` builds a tuple: `(1; 2; 3)` is `3`; `(1, 2, 3)` is a tuple. On the right-hand side of a binding, the parentheses cannot be dropped: `X := 1; 2` does not bind `2`, and `X := 1, 2` does not bind a tuple.
+- Inside parentheses `;` sequences expressions (yielding the value of the last) and `,` builds a tuple: `(1; 2; 3)` is `3`; `(1, 2, 3)` is a tuple. On the same line as the `:=` or the `=` of a binding, the parentheses cannot be dropped: `X := 1; 2` does not bind `2`, and `X := 1, 2` does not bind a tuple.
 - Newlines behave like `;`: an expression ends with its line unless the line is left incomplete. An expression continues on the lines that follow after an operator, `:=`, a comma, or an opening bracket.
 - In an argument position `;` runs side effects first and passes the last value: `F(Log("x"); 42)` calls `F(42)`. Parameter lists accept only `,`.
 - Inside `{}` and `block:` all three separators apply, to expressions and definitions alike. `{A; B; C}` yields `C`; `{A, B, C}` yields a tuple.
