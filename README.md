@@ -12,9 +12,9 @@ index), and then only the reference files that the task needs. The rest stays ou
 ## Scope
 
 The skill covers the Verse language: expressions, failure, effects, types, classes and interfaces, containers,
-control flow, concurrency, modules and access, persistence, and primitives. It is written for people who already
-work in UEFN, so it does not teach Verse from scratch. Where the compiler behaves differently from the Book of
-Verse, the reference files say so.
+control flow, concurrency, client prediction with `<predicts>`, modules and access, persistence, and primitives. It
+is written for people who already work in UEFN, so it does not teach Verse from scratch. Where the compiler behaves
+differently from the Book of Verse, the reference files say so.
 
 It does not cover the Fortnite and Unreal Engine APIs, such as devices, Scene Graph, or UI. It also leaves out editor
 tasks, such as placing devices.

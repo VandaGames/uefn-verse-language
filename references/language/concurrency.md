@@ -24,10 +24,10 @@
 
 ## `spawn` and `task(t)`
 
-- `spawn{F()}` starts an unstructured task that outlives its creating scope. `spawn` carries `no_rollback`, so it cannot sit in a `<transacts>` body or any failure context (effects.md). The callee must be `<suspends>`. A `<decides>` function cannot be spawned: wrap it in a `<suspends>` function that handles the failure.
+- `spawn { F() }` starts an unstructured task that outlives its creating scope. `spawn` carries `no_rollback`, so it cannot sit in a `<transacts>` body or any failure context (effects.md). The callee must be `<suspends>`. A `<decides>` function cannot be spawned: wrap it in a `<suspends>` function that handles the failure.
 - A spawned body runs at once until its first suspension point, and only then does the code after the `spawn` continue. A spawned task can therefore already be awaiting an event when the code after the `spawn` signals it.
 - Choose `branch` when losing the work on scope exit is acceptable; choose `spawn` when the work must finish (saving, analytics).
-- `spawn{...}` yields `task(t)` where `t` is the callee's return type; `task` lives in `/Verse.org/Concurrency` (modules.md). For a task `T`, `T.Await()` suspends until the task completes, then returns the task's result; a later call returns the same result at once. A spawned task has no cancel operation yet; when work must be cancellable, run it as a `race` arm or a `branch` instead.
+- `spawn { ... }` yields `task(t)` where `t` is the callee's return type; `task` lives in `/Verse.org/Concurrency` (modules.md). For a task `T`, `T.Await()` suspends until the task completes, then returns the task's result; a later call returns the same result at once. A spawned task has no cancel operation yet; when work must be cancellable, run it as a `race` arm or a `branch` instead.
 - Task states: active, completed, cancelled. Completed and cancelled are the terminal states, and settled means either of them.
 - To wait on several spawned tasks, use a `sync:` with one `Await()` arm per task: `T1.Await()`, `T2.Await()`, and `T3.Await()`. To wait on a spawned task `DataTask` with a timeout, use a `race:` whose arms are `DataTask.Await()` and `Sleep(5.0)`. `DataTask` keeps running when the `Sleep(5.0)` arm wins.
 

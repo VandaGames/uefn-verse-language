@@ -41,7 +41,7 @@
 
 ## `first`
 
-- `first (X : Xs; Pred[X]) { Body }` takes the same clause syntax as `for` but stops at the first iteration that reaches the body. It yields that body's value, which need not be the iteration variable: `IndexOf(A:[]int, T:int)<decides><transacts>:int = first (I -> V : A, V = T). I`.
+- `first (X : Xs; Pred[X]) { Body }` takes the same clause syntax as `for` but stops at the first iteration that reaches the body. It yields that body's value, which need not be the iteration variable: `IndexOf(A:[]int, T:int)<decides><transacts>:int = first (I -> V : A, V = T) { I }`.
 - `first` fails when no iteration succeeds. The forms of `first` are the `first:` form with `do:`, the braced form, and the dotted form. A `first` can also be written with braces alone and no body: `first{X : Xs}` yields the first element of `Xs`.
 
 ## `return`

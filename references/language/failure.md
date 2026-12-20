@@ -49,8 +49,8 @@ A `<decides>` function returning `?t` separates "could not complete" (the call f
 
 ## Runtime errors: `Err`
 
-- `Err("message")` raises an unrecoverable runtime error: it unwinds the whole call stack, bypasses failure handling, cannot be caught, and ends every task of the device or component that raised it, spawned tasks included. An `Err` inside a spawned task also ends the task that spawned it, although the Book says that only the spawned task terminates. The changes that the task calling `Err` made since its last suspension point are rolled back. The rest of the island's Verse keeps running.
-- The signature is `Err(Message:string)<computes>:false`. The bottom return type (types.md) lets a call fit any type context, such as the `else` branch of an `if` used as a value. Reserve `Err` for broken invariants; expected outcomes use failure.
+- `Err("message")` raises an unrecoverable runtime error: it unwinds the whole call stack, bypasses failure handling, cannot be caught, and ends every task of the device or component that raised it, spawned tasks included. An `Err` inside a spawned task also ends the task that spawned it, although the Book says that only the spawned task terminates. When a task of one device calls a method of another device and that method spawns the task that calls `Err`, the task that called the method ends, and the other device's tasks go on. The changes that the task calling `Err` made since its last suspension point are rolled back. The rest of the island's Verse keeps running.
+- The signature is `Err(Message:string)<computes><predicts>:false`. The bottom return type (types.md) lets a call fit any type context, such as the `else` branch of an `if` used as a value. Reserve `Err` for broken invariants; expected outcomes use failure.
 - Epic's documentation says the runtime raises the same kind of error on its own for an infinite loop, too much memory, integer overflow, or infinite recursion.
 
 ## Gotchas

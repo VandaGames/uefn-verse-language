@@ -6,13 +6,14 @@
 |---|---|---|---|
 | Cardinality | `succeeds` (default), `fails` | `<decides>` = may fail | |
 | Heap | `reads`, `writes`, `allocates` | `<reads>`, `<writes>`, `<allocates>` (additive). `<transacts>` = all three (exclusive). `<computes>` = none (exclusive, pure) | |
-| Internal | `no_rollback` (default) | None. Writing `<transacts>`, `<reads>`, `<computes>`, or `<converges>` clears it | Marks code a failure context cannot roll back (below) |
+| Internal | `no_rollback` (default) | None. Writing any heap specifier or `<converges>` clears it | Marks code a failure context cannot roll back (below) |
 | Suspension | `suspends` | `<suspends>` | |
 | Divergence | `diverges` (default) = may run forever | `<converges>` (exclusive; alone it also means no heap effects) | Not fully implemented. Only `<native>` functions, abstract method declarations, and function type signatures can be `<converges>` for now. |
+| Prediction | `dictates` (default) = runs on the server alone | `<predicts>` clears it | Predicted code may also run on a client (predicts.md) |
 
 - A function may carry at most one exclusive specifier (`<converges>`, `<computes>`, `<transacts>`). `<computes><transacts>` and duplicated specifiers are errors.
 - `<suspends>` and `<decides>` never combine on one function.
-- `<decides>` and `<suspends>` each affect only their own family. No specifier at all means `succeeds` plus `no_rollback`: the function reads, `set`s, and allocates like `<transacts>`. It cannot be rolled back, so no failure context and no `<transacts>` body may call it. `<decides>` alone keeps `no_rollback`, so pair `<decides>` with `<transacts>`, `<reads>`, or `<computes>`.
+- `<decides>`, `<suspends>`, and `<predicts>` each affect only their own family. No specifier at all means `succeeds` plus `no_rollback`: the function reads, `set`s, and allocates like `<transacts>`. It cannot be rolled back, so no failure context and no `<transacts>` body may call it. `<decides>` alone keeps `no_rollback`, so pair `<decides>` with `<transacts>`, `<reads>`, or `<computes>`.
 
 ## What each effect permits
 
@@ -31,6 +32,7 @@
 - A `<suspends>` function may call a `<decides>` function inside a failure context with `[]` (`if (ValidateInput[V]) { DoAsyncWork() }`), but a `<suspends>` call cannot itself sit inside a failure context: `if (V := AsyncOp()?)` is an error. Bind the result of the `<suspends>` call first, `X := AsyncOp()`, then test `if (V := X?)`.
 - The failure contexts that handle a failure hide `fails` from the enclosing function; the ones that propagate it do not (failure.md lists both).
 - `spawn{}` hides `suspends` and carries `no_rollback`.
+- A `dictate` block hides `dictates`: inside a `<predicts>` function, the block may call functions that carry `dictates` (predicts.md).
 - `defer` blocks may not suspend or fail; `<transacts>` work inside them is fine (control-flow.md).
 
 ## Effect subtyping
@@ -42,7 +44,7 @@
 
 ## Effects on types
 
-- Classes, structs, and interfaces take effect specifiers that govern construction: `vector3 := struct<computes>`, `monster := class<unique><allocates>`. The allowed specifiers are `<computes>`, `<transacts>`, `<reads>`, `<writes>`, and `<allocates>`. With no effect specifier, a class or a struct is `<transacts>`, so a `<computes>` or `<reads>` function cannot construct it.
+- Classes, structs, and interfaces take effect specifiers that govern construction: `vector3 := struct<computes>`, `monster := class<unique><allocates>`. The allowed specifiers are `<computes>`, `<transacts>`, `<reads>`, `<writes>`, and `<allocates>`. A struct also takes `<predicts>` (predicts.md). With no effect specifier, a class or a struct is `<transacts>`, so a `<computes>` or `<reads>` function cannot construct it.
 - Field defaults and class `block:` clauses may not exceed the type's effects: a `block:` that `set`s a field needs a `class<transacts>` (the default). Classes and structs are never `no_rollback`: construction can be rolled back, so a class `block:` clause cannot call a `no_rollback` function. Field defaults may call only converging functions, so any user-defined function in a field default is currently an error (classes-interfaces.md).
 - A class implementing an interface with construction effects needs at least those effects (`class<computes>(transacting_interface)` is an error); an interface's field defaults obey the interface's effects.
 

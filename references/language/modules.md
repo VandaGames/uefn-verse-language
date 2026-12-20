@@ -40,7 +40,7 @@
 
 ## `using` on a local
 
-- `using{E}` with a local or a parameter makes `E`'s members usable unqualified from that point to the end of the enclosing block, nested blocks included.
+- `using { E }` with a local or a parameter makes `E`'s members usable unqualified from that point to the end of the enclosing block, nested blocks included.
 - Members present in two active `using` targets must be qualified (`Player.Health`).
 
 ## Module-scope variables and constants

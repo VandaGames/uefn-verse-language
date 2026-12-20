@@ -36,9 +36,9 @@ Intrinsics are operations that the compiler synthesizes: the operators, containe
 | `Log` | `(float, float)<reads>:float` | The base comes first. |
 | `Sin`, `Cos`, `Tan`, `ArcSin`, `ArcCos`, `ArcTan` | `(float)<reads>:float`, plus `ArcTan(Y, X)` | Radians. `Sin(Inf) = NaN`. `ArcSin` and `ArcCos` clamp an argument outside `[-1, 1]`, so `ArcSin(2.0) = PiFloat / 2.0`. |
 | `Sinh`, `Cosh`, `Tanh`, `ArSinh`, `ArCosh`, `ArTanh` | `(float)<reads>:float` | `ArCosh(-1.0) = NaN`. |
-| `Mod`, `Quotient` | `(int, int)<decides>:int` | Fail on a zero divisor. Euclidean: `0 <= Mod[D, M] < Abs(M)` always holds, so `Mod[-15, 4] = 1` and `Quotient[-15, 4] = -4`. `D = Quotient[D, M] * M + Mod[D, M]` always holds. |
+| `Mod`, `Quotient` | `(int, int)<decides>:int` | Fail on a zero divisor. Euclidean: `0 <= Mod[D, M] < Abs(M)` always holds, so `Mod[-15, 4] = 1` and `Quotient[-15, 4] = -4`. `D = (Quotient[D, M] * M) + Mod[D, M]` always holds. |
 | `Sgn` | `(int):int`, `(float):float` | `Sgn(NaN) = NaN`. |
-| `Lerp` | `(From:float, To:float, Parameter:float)<reads>:float` | `From * (1.0 - Parameter) + To * Parameter`; extrapolates outside 0..1. |
+| `Lerp` | `(From:float, To:float, Parameter:float)<reads>:float` | `(From * (1.0 - Parameter)) + (To * Parameter)`; extrapolates outside 0..1. |
 | `IsFinite` | method `X.IsFinite[]<decides>:float` | Fails for `Inf`, `-Inf`, `NaN`. Yields `X` on success. |
 
 ## `logic`
